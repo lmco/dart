@@ -54,6 +54,22 @@
 {% block main_heading %}
 <h1 class="page-header">Mission Test Cases for {{this_mission.mission_name}}
     <div style="float:right">
+        <div class="btn-group">
+            <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                {% bootstrap_icon "export" %} Export Findings <span class="caret"></span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-right">
+                <li class="dropdown-header">Findings Only</li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=json">JSON (.json)</a></li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=markdown">Markdown (.md)</a></li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=csv">CSV (.csv)</a></li>
+                <li role="separator" class="divider"></li>
+                <li class="dropdown-header">All Reportable Tests</li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=json&amp;all_tests=1">JSON (.json)</a></li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=markdown&amp;all_tests=1">Markdown (.md)</a></li>
+                <li><a href="{% url 'mission-findings-export' mission=this_mission.id %}?format=csv&amp;all_tests=1">CSV (.csv)</a></li>
+            </ul>
+        </div>
         <a href="{% url 'mission-test-new' mission=this_mission.id %}" class="btn btn-primary">
             {% bootstrap_icon "plus" %} Add New
         </a>
