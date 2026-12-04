@@ -29,12 +29,18 @@ from django.core.signing import Signer
 from django.urls import reverse, reverse_lazy, resolve
 from django.http import HttpResponse
 from django.http.response import JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.html import conditional_escape
 from django.utils.timezone import now
 from django.views.decorators.http import require_http_methods
 from django.views.generic import TemplateView, ListView, CreateView, UpdateView, View, DeleteView
 
+from .extras.findings_export import (
+    build_findings_export,
+    normalize_export_format,
+    render_findings_export,
+    sanitize_export_filename,
+)
 from .extras.helpers.analytics import MissionAnalytics
 from .extras.helpers.sorters import TestSortingHelper
 from .extras.utils import ReturnStatus, generate_report_or_attachments
@@ -220,6 +226,50 @@ class ReportAttachmentsMissionView(View):
 
         response = HttpResponse(io_stream.getvalue(), content_type='application/octet-stream')
         response['Content-Disposition'] = 'attachment; filename={}_supporting_data.zip'.format(zip_name)
+        return response
+
+
+class ExportFindingsView(View):
+    """Downloads reportable findings (or all reportable tests) as JSON, Markdown, or CSV."""
+
+    FORMAT_META = {
+        'json': ('application/json; charset=utf-8', 'json'),
+        'markdown': ('text/markdown; charset=utf-8', 'md'),
+        'csv': ('text/csv; charset=utf-8', 'csv'),
+    }
+
+    def get(self, request, *args, **kwargs):
+        mission_id = int(kwargs.get('mission'))
+        mission = get_object_or_404(Mission, id=mission_id)
+
+        raw_format = request.GET.get('format', 'json')
+        try:
+            export_format = normalize_export_format(raw_format)
+        except ValueError:
+            return HttpResponse(
+                'Unsupported export format. Choose json, markdown, or csv.',
+                status=400,
+                content_type='text/plain; charset=utf-8',
+            )
+
+        all_tests_param = request.GET.get('all_tests', '').strip().lower()
+        findings_only = all_tests_param not in ('1', 'true', 'yes', 'on')
+
+        logger.debug(
+            'GET: ExportFindingsView (mission=%s, format=%s, findings_only=%s)',
+            mission_id, export_format, findings_only,
+        )
+
+        data = build_findings_export(mission.id, findings_only=findings_only)
+        content = render_findings_export(data, export_format, findings_only=findings_only)
+        content_type, ext = self.FORMAT_META[export_format]
+        safe_name = sanitize_export_filename(mission.mission_name)
+        scope_label = 'findings' if findings_only else 'all_tests'
+        filename = '{}_{}_{}.{}'.format(safe_name, mission.id, scope_label, ext)
+
+        response = HttpResponse(content, content_type=content_type)
+        response['Content-Disposition'] = 'attachment; filename="{}"'.format(filename)
+        response['Cache-Control'] = 'no-store'
         return response
 
 

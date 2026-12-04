@@ -30,6 +30,8 @@ urlpatterns = [
         login_required(missions.views.ReportMissionView.as_view()), name='mission-report',),
     url(r'^(?P<mission>\d+)/attachments/$',
         login_required(missions.views.ReportAttachmentsMissionView.as_view()), name='mission-attachments', ),
+    url(r'^(?P<mission>\d+)/findings/export/$',
+        login_required(missions.views.ExportFindingsView.as_view()), name='mission-findings-export',),
     url(r'^(?P<mission>\d+)/stats/$',
         login_required(missions.views.MissionStatsView.as_view()), name='mission-stats',),
     url(r'^(?P<mission_id>\d+)/hosts/$',
