@@ -598,7 +598,8 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
                     )
                     supporting_data_cell.text = '\n'.join(supporting_data_cell_items)
 
-        if len(supporting_data_cell_items) == 0:
+        # The row is already gone when the mission excludes supporting data
+        if supporting_data_row is not None and len(supporting_data_cell_items) == 0:
             logger.debug('There are no supporting_data_cell_items; removing the supporting data row.')
             remove_row(table, supporting_data_row)
 

@@ -23,6 +23,13 @@
 
 <hr>
 
+## [Unreleased]
+
+### Fixed
+
+* Report and attachment downloads failing when a mission excludes supporting data
+
+
 ## [v2.1.2] - 2026-01-08
 
 ### Changed
